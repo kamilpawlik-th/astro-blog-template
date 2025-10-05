@@ -1,0 +1,143 @@
+---
+/**
+ * Pagination Component
+ *
+ * Navigation between pages with prev/next and page numbers.
+ *
+ * Based on: docs/COMPONENT_SPEC.md Section 3.4
+ */
+
+import type { PaginationMeta } from '@/types/domain';
+
+export interface Props {
+  meta: PaginationMeta;
+  basePath?: string;
+}
+
+const { meta, basePath = '/blog' } = Astro.props;
+
+// Generate page URLs
+const getPageUrl = (page: number) => {
+  if (page === 1) return basePath;
+  return `${basePath}/${page}`;
+};
+
+// Calculate visible page numbers (show max 7 pages)
+const getVisiblePages = () => {
+  const { currentPage, totalPages } = meta;
+  const maxVisible = 7;
+
+  if (totalPages <= maxVisible) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  // Always show first, last, current, and 2 pages around current
+  const pages: (number | string)[] = [];
+
+  if (currentPage <= 4) {
+    // Near start
+    for (let i = 1; i <= 5; i++) pages.push(i);
+    pages.push('...');
+    pages.push(totalPages);
+  } else if (currentPage >= totalPages - 3) {
+    // Near end
+    pages.push(1);
+    pages.push('...');
+    for (let i = totalPages - 4; i <= totalPages; i++) pages.push(i);
+  } else {
+    // Middle
+    pages.push(1);
+    pages.push('...');
+    for (let i = currentPage - 1; i <= currentPage + 1; i++) pages.push(i);
+    pages.push('...');
+    pages.push(totalPages);
+  }
+
+  return pages;
+};
+
+const visiblePages = getVisiblePages();
+---
+
+{meta.totalPages > 1 && (
+  <nav class="flex items-center justify-between border-t border-gray-200 dark:border-gray-800 pt-6" aria-label="Pagination">
+    <!-- Previous button -->
+    <div class="flex-1 flex justify-start">
+      {meta.hasPrevPage ? (
+        <a
+          href={getPageUrl(meta.currentPage - 1)}
+          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+          </svg>
+          Previous
+        </a>
+      ) : (
+        <span class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-400 dark:text-gray-600 cursor-not-allowed">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+          </svg>
+          Previous
+        </span>
+      )}
+    </div>
+
+    <!-- Page numbers -->
+    <div class="hidden md:flex items-center gap-1">
+      {visiblePages.map((page) => (
+        typeof page === 'number' ? (
+          page === meta.currentPage ? (
+            <span
+              class="px-4 py-2 text-sm font-medium text-white bg-primary-600 dark:bg-primary-500 rounded-lg"
+              aria-current="page"
+            >
+              {page}
+            </span>
+          ) : (
+            <a
+              href={getPageUrl(page)}
+              class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+            >
+              {page}
+            </a>
+          )
+        ) : (
+          <span class="px-2 py-2 text-gray-500">...</span>
+        )
+      ))}
+    </div>
+
+    <!-- Mobile: Current page indicator -->
+    <div class="flex md:hidden items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+      <span>Page {meta.currentPage} of {meta.totalPages}</span>
+    </div>
+
+    <!-- Next button -->
+    <div class="flex-1 flex justify-end">
+      {meta.hasNextPage ? (
+        <a
+          href={getPageUrl(meta.currentPage + 1)}
+          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+        >
+          Next
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </a>
+      ) : (
+        <span class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-400 dark:text-gray-600 cursor-not-allowed">
+          Next
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </span>
+      )}
+    </div>
+  </nav>
+)}
+
+<!-- Results info -->
+<p class="text-sm text-gray-600 dark:text-gray-400 text-center mt-4">
+  Showing {meta.firstItem} to {meta.lastItem} of {meta.totalItems} posts
+</p>

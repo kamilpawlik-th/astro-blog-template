@@ -1,0 +1,78 @@
+---
+/**
+ * BlogPostCard Component
+ *
+ * Displays a blog post card with title, description, metadata, and tags.
+ *
+ * Based on: docs/COMPONENT_SPEC.md Section 3.1
+ */
+
+import type { CollectionEntry } from 'astro:content';
+import { formatDate } from '@/lib/date';
+import { calculateReadingTime } from '@/lib/reading-time';
+
+export interface Props {
+  post: CollectionEntry<'blog'>;
+  class?: string;
+}
+
+const { post, class: className } = Astro.props;
+const { data, id, body } = post;
+
+// Calculate reading time
+const readingTime = calculateReadingTime(body);
+---
+
+<article class:list={['card p-6 group', className]}>
+  <a href={`/blog/${id}`} class="block">
+    <!-- Category & Featured badge -->
+    <div class="flex items-center gap-2 mb-3">
+      <span class="badge text-xs">
+        {data.category}
+      </span>
+      {data.featured && (
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+          ⭐ Featured
+        </span>
+      )}
+    </div>
+
+    <!-- Title -->
+    <h2 class="text-2xl font-bold mb-2 text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
+      {data.title}
+    </h2>
+
+    <!-- Description -->
+    <p class="text-gray-600 dark:text-gray-300 mb-4 line-clamp-2">
+      {data.description}
+    </p>
+
+    <!-- Metadata -->
+    <div class="flex flex-wrap items-center gap-4 text-sm text-gray-500 dark:text-gray-400 mb-4">
+      <div class="flex items-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+        </svg>
+        <time datetime={data.pubDate.toISOString()}>
+          {formatDate(data.pubDate)}
+        </time>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <span>{readingTime} min read</span>
+      </div>
+    </div>
+
+    <!-- Tags -->
+    <div class="flex flex-wrap gap-2">
+      {data.tags && data.tags.length > 0 && data.tags.map(tag => (
+        <span class="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+          #{tag}
+        </span>
+      ))}
+    </div>
+  </a>
+</article>

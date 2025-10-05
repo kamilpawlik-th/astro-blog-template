@@ -1,0 +1,67 @@
+---
+/**
+ * Blog List Page with Pagination
+ *
+ * Shows all blog posts with pagination support.
+ * Route: /blog or /blog/2, /blog/3, etc.
+ */
+
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BlogPostCard from '@/components/blog/BlogPostCard.astro';
+import Pagination from '@/components/blog/Pagination.astro';
+import { getCollection } from 'astro:content';
+import { getPublishedPosts, sortPostsByDate, paginateItems } from '@/lib/content';
+import { SITE_CONFIG } from '@/lib/constants';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const allPosts = await getCollection('blog');
+  const publishedPosts = getPublishedPosts(allPosts);
+  const sortedPosts = sortPostsByDate(publishedPosts);
+
+  // Calculate total pages
+  const totalPages = Math.ceil(sortedPosts.length / SITE_CONFIG.postsPerPage);
+
+  // Generate paths for all pages
+  const paths = Array.from({ length: totalPages }, (_, i) => {
+    const page = i + 1;
+    const paginated = paginateItems(sortedPosts, page, SITE_CONFIG.postsPerPage);
+
+    return {
+      params: { page: page === 1 ? undefined : page.toString() },
+      props: { posts: paginated.items, meta: paginated.meta },
+    };
+  });
+
+  return paths;
+};
+
+const { posts, meta } = Astro.props;
+---
+
+<BaseLayout
+  title="Blog"
+  description="Thoughts on web development, TypeScript, Astro, and modern software practices."
+>
+  <div class="container-wide py-12">
+    <!-- Header -->
+    <header class="mb-12">
+      <h1 class="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+        Blog
+      </h1>
+      <p class="text-xl text-gray-600 dark:text-gray-300">
+        Thoughts on web development, TypeScript, and modern software practices.
+      </p>
+    </header>
+
+    <!-- Posts Grid -->
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+      {posts.map((post) => (
+        <BlogPostCard post={post} />
+      ))}
+    </div>
+
+    <!-- Pagination -->
+    <Pagination meta={meta} basePath="/blog" />
+  </div>
+</BaseLayout>

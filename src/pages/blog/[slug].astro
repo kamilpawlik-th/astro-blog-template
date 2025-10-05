@@ -1,0 +1,50 @@
+---
+/**
+ * Individual Blog Post Page
+ *
+ * Renders a single blog post with full content.
+ * Route: /blog/{slug}
+ */
+
+import type { GetStaticPaths } from 'astro';
+import BlogLayout from '@/layouts/BlogLayout.astro';
+import { getCollection, getEntry, render } from 'astro:content';
+import { getPublishedPosts } from '@/lib/content';
+import { calculateReadingTime } from '@/lib/reading-time';
+import { generateTableOfContents } from '@/lib/toc';
+import type { BlogPostWithMetadata } from '@/types/domain';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const allPosts = await getCollection('blog');
+  const publishedPosts = getPublishedPosts(allPosts);
+
+  return publishedPosts.map((post) => {
+    // Calculate reading time
+    const readingTime = calculateReadingTime(post.body);
+
+    // Generate table of contents
+    const tableOfContents = generateTableOfContents(post.body);
+
+    const postWithMetadata: BlogPostWithMetadata = {
+      slug: post.id,
+      data: post.data,
+      body: post.body,
+      readingTime,
+      tableOfContents,
+    };
+
+    return {
+      params: { slug: post.id },
+      props: { postMetadata: postWithMetadata, entry: post },
+    };
+  });
+};
+
+const { postMetadata, entry } = Astro.props;
+// Astro v5 syntax: use render() function instead of entry.render()
+const { Content } = await render(entry);
+---
+
+<BlogLayout post={postMetadata}>
+  <Content />
+</BlogLayout>

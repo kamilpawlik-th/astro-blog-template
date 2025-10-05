@@ -1,0 +1,175 @@
+---
+/**
+ * BlogLayout Component
+ *
+ * Layout for individual blog posts.
+ * Includes post metadata, table of contents, and structured data.
+ *
+ * Based on: docs/COMPONENT_SPEC.md Section 2.2
+ */
+
+import BaseLayout from './BaseLayout.astro';
+import type { BlogPostWithMetadata } from '@/types/domain';
+import { generateSEOMeta, generateBlogPostingSchema } from '@/lib/seo';
+import { formatDate, formatDateISO } from '@/lib/date';
+
+export interface Props {
+  post: BlogPostWithMetadata;
+}
+
+const { post } = Astro.props;
+const { data, readingTime, tableOfContents } = post;
+
+// Generate SEO metadata
+const siteUrl = Astro.site?.toString() || 'https://example.com';
+const seo = generateSEOMeta({
+  title: data.title,
+  description: data.description,
+  url: `${siteUrl}/blog/${post.slug}`,
+  type: 'article',
+  author: data.author,
+  publishedTime: data.pubDate,
+  modifiedTime: 'updatedDate' in data ? (data.updatedDate as Date) : undefined,
+  tags: data.tags,
+  section: data.category,
+});
+
+// Generate JSON-LD structured data
+const schema = generateBlogPostingSchema(post, siteUrl);
+---
+
+<BaseLayout title={data.title} description={data.description} seo={seo}>
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+
+  <article class="container-prose py-12">
+    <!-- Post header -->
+    <header class="mb-8">
+      <!-- Category badge -->
+      <div class="mb-4">
+        <span class="badge">
+          {data.category}
+        </span>
+      </div>
+
+      <!-- Title -->
+      <h1 class="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+        {data.title}
+      </h1>
+
+      <!-- Description -->
+      <p class="text-xl text-gray-600 dark:text-gray-300 mb-6">
+        {data.description}
+      </p>
+
+      <!-- Metadata -->
+      <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          <time datetime={formatDateISO(data.pubDate)}>
+            {formatDate(data.pubDate)}
+          </time>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span>{readingTime} min read</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+          </svg>
+          <span>{data.author}</span>
+        </div>
+      </div>
+
+      <!-- Tags -->
+      {data.tags && data.tags.length > 0 && (
+        <div class="flex flex-wrap gap-2 mt-6">
+          {data.tags.map(tag => (
+            <a
+              href={`/blog/tags/${tag}`}
+              class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+            >
+              #{tag}
+            </a>
+          ))}
+        </div>
+      )}
+    </header>
+
+    <!-- Divider -->
+    <hr class="border-gray-200 dark:border-gray-800 mb-8" />
+
+    <!-- Table of Contents (if there are headings) -->
+    {tableOfContents.length > 0 && (
+      <aside class="mb-8 p-6 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+        <h2 class="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
+          Table of Contents
+        </h2>
+        <nav class="toc">
+          <ul class="space-y-2">
+            {tableOfContents.map((item) => (
+              <li style={`margin-left: ${(item.depth - 2) * 1}rem`}>
+                <a
+                  href={`#${item.slug}`}
+                  class="text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+                >
+                  {item.text}
+                </a>
+                {item.children.length > 0 && (
+                  <ul class="mt-2 space-y-2">
+                    {item.children.map((child) => (
+                      <li style={`margin-left: ${(child.depth - 2) * 1}rem`}>
+                        <a
+                          href={`#${child.slug}`}
+                          class="text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+                        >
+                          {child.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+    )}
+
+    <!-- Post content -->
+    <div class="prose prose-lg dark:prose-invert max-w-none">
+      <slot />
+    </div>
+
+    <!-- Updated date (if exists) -->
+    {'updatedDate' in data && data.updatedDate && (
+      <div class="mt-12 pt-6 border-t border-gray-200 dark:border-gray-800">
+        <p class="text-sm text-gray-600 dark:text-gray-400 italic">
+          Last updated: <time datetime={formatDateISO(data.updatedDate as Date)}>
+            {formatDate(data.updatedDate as Date)}
+          </time>
+        </p>
+      </div>
+    )}
+  </article>
+
+  <!-- Back to blog link -->
+  <div class="container-prose pb-12">
+    <a
+      href="/blog"
+      class="inline-flex items-center gap-2 text-primary-600 dark:text-primary-400 hover:underline"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+      </svg>
+      Back to blog
+    </a>
+  </div>
+</BaseLayout>
